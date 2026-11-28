@@ -1,0 +1,83 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# The .vscode folder contains launch configuration and tasks you configure in
+# VS Code which you may wish to be included in version control, so this line
+# is commented out by default.
+#.vscode/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+**/.dart_tool/
+.flutter-plugins-dependencies
+.flutter-plugins
+.pub-cache/
+.pub/
+/build/
+**/build/
+/coverage/
+/.firebase/
+node_modules/
+/service-account*.json
+*.service-account.json
+**/service-account*.json
+**/serviceAccount*.json
+
+# Local configuration, credentials, and build logs
+.env
+.env.*
+!.env.example
+**/local.properties
+**/key.properties
+*.pem
+*.key
+*.p12
+*.keystore
+*.jks
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# Android and native build caches
+**/.gradle/
+**/.kotlin/
+**/.cxx/
+
+# Editor/agent-generated workspace metadata
+/.github/modernize/java-upgrade/
+
+# Symbolication related
+app.*.symbols
+
+# Obfuscation related
+app.*.map.json
+
+# Android Studio will place build artifacts here
+/android/app/debug
+/android/app/profile
+/android/app/release
+/lib/features_test
+/emu-data
+/firebase
+/test
+/tools
+/tests
