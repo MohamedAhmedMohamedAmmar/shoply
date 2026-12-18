@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import '../model/models.dart';
 import '../repository/repositories.dart';
 import '../features_test/shop/shop_ui.dart';
+import 'profile_view.dart';
 import 'search_view.dart';
 import 'shoply_components.dart';
+import 'wishlist_view.dart';
 
 class HomeView extends StatefulWidget {
   const HomeView({
@@ -22,8 +24,15 @@ class HomeView extends StatefulWidget {
 
 class _HomeViewState extends State<HomeView> {
   int _tab = 0;
+  int _wishlistToken = 0;
+  int _cartToken = 0;
 
-  void _selectTab(int tab) => setState(() => _tab = tab);
+  void _selectTab(int tab) => setState(() {
+    _tab = tab;
+    // Re-read the device-local wishlist whenever its tab becomes active.
+    if (tab == 2) _wishlistToken++;
+    if (tab == 3) _cartToken++;
+  });
 
   Future<void> _openProduct(Product product) async {
     await Navigator.of(context).push(
@@ -76,12 +85,15 @@ class _HomeViewState extends State<HomeView> {
             onBack: () => _selectTab(0),
             onSearch: _openSearchResults,
           ),
-          WishlistPage(onOpenProduct: _openProduct),
-          CartPage(onContinueShopping: () => _selectTab(0)),
-          ProfilePage(
-            authRepository: widget.authRepository,
-            isAdmin: widget.isAdmin,
+          WishlistView(
+            onOpenProduct: _openProduct,
+            reloadToken: _wishlistToken,
           ),
+          CartPage(
+            onContinueShopping: () => _selectTab(0),
+            reloadToken: _cartToken,
+          ),
+          ProfileView(isAdmin: widget.isAdmin),
         ],
       ),
     ),
