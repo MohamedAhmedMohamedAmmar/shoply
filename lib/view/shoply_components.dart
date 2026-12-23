@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 const shoplyPrimary = Color(0xFF5146E5);
 const shoplyInk = Color(0xFF182033);
@@ -41,22 +42,31 @@ class ShoplyPrimaryButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.isLoading = false,
+    this.height = 50,
+    this.radius = 12,
+    this.backgroundColor,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final bool isLoading;
+  final double height;
+  final double radius;
+  final Color? backgroundColor;
 
   @override
   Widget build(BuildContext context) => SizedBox(
     width: double.infinity,
-    height: 50,
+    height: height,
     child: FilledButton(
       onPressed: isLoading ? null : onPressed,
       style: FilledButton.styleFrom(
-        backgroundColor: shoplyPrimary,
+        backgroundColor: backgroundColor ?? shoplyPrimary,
         foregroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        disabledBackgroundColor: backgroundColor?.withValues(alpha: 0.4),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radius),
+        ),
       ),
       child: isLoading
           ? const SizedBox.square(
@@ -67,6 +77,37 @@ class ShoplyPrimaryButton extends StatelessWidget {
               ),
             )
           : Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+    ),
+  );
+}
+
+/// Figma app-bar action: 40x40 white rounded square with a chevron/back icon.
+class ShoplyBackButton extends StatelessWidget {
+  const ShoplyBackButton({super.key, this.tooltip, this.onPressed});
+
+  final String? tooltip;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: tooltip,
+    child: Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: shoplyBorder),
+      ),
+      child: InkWell(
+        onTap: onPressed,
+        customBorder: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: SizedBox.square(
+          dimension: 40,
+          child: Center(child: SvgPicture.asset('assets/figma/cart/back.svg')),
+        ),
+      ),
     ),
   );
 }
@@ -135,7 +176,9 @@ String profileInitials(String? name, String? email) {
     ..removeWhere((word) => word.isEmpty);
   if (words.isNotEmpty) {
     final first = words.first.characters.first.toUpperCase();
-    if (words.length > 1) return '$first${words[1].characters.first.toUpperCase()}';
+    if (words.length > 1) {
+      return '$first${words[1].characters.first.toUpperCase()}';
+    }
     return first;
   }
   final mail = (email ?? '').trim();

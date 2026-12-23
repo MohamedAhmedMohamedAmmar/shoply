@@ -1,9 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../repository/repositories.dart';
 import 'shoply_components.dart';
 
 const _useFirebaseEmulators = bool.fromEnvironment('USE_FIREBASE_EMULATORS');
+
+const _authInk = Color(0xFF111827);
+const _authMuted = Color(0xFF6B7280);
+const _authHint = Color(0xFF9CA3AF);
+const _authPrimary = Color(0xFF4F46E5);
+const _authBorder = Color(0xFFE5E7EB);
 
 class LoginView extends StatefulWidget {
   const LoginView({
@@ -65,138 +72,186 @@ class _LoginViewState extends State<LoginView> {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: Colors.white,
     body: SafeArea(
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(22, 12, 22, 20),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 430),
-            child: Form(
-              key: _formKey,
-              child: Column(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 430),
+          child: Column(
+            mainAxisSize: MainAxisSize.max,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: IconButton(
-                      tooltip: 'Back to onboarding',
-                      onPressed: widget.onBack,
-                      icon: const Icon(Icons.arrow_back),
-                      style: IconButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        side: const BorderSide(color: shoplyBorder),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 17),
+                  const SizedBox(height: 16),
                   const Text(
                     'Welcome back',
                     style: TextStyle(
-                      color: shoplyInk,
-                      fontSize: 26,
+                      color: _authInk,
+                      fontSize: 30,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 5),
+                  const SizedBox(height: 6),
                   const Text(
                     'Sign in to continue shopping',
-                    style: TextStyle(color: shoplyMuted, fontSize: 13),
+                    style: TextStyle(color: _authMuted, fontSize: 15),
                   ),
-                  const SizedBox(height: 26),
-                  TextFormField(
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.next,
-                    autofillHints: const [AutofillHints.username],
-                    decoration: shoplyInputDecoration(
-                      label: 'Email address or username',
-                      icon: Icons.mail_outline,
-                    ),
-                    validator: (value) => value == null || value.trim().isEmpty
-                        ? 'Enter your email or username.'
-                        : null,
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _passwordController,
-                    obscureText: _hidePassword,
-                    textInputAction: TextInputAction.done,
-                    autofillHints: const [AutofillHints.password],
-                    decoration: shoplyInputDecoration(
-                      label: 'Password',
-                      icon: Icons.lock_outline,
-                      suffixIcon: IconButton(
-                        tooltip: _hidePassword
-                            ? 'Show password'
-                            : 'Hide password',
-                        onPressed: () =>
-                            setState(() => _hidePassword = !_hidePassword),
-                        icon: Icon(
-                          _hidePassword
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
-                          size: 19,
-                          color: shoplyMuted,
+                  const SizedBox(height: 32),
+                ],
+              ),
+
+              Center(
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextFormField(
+                        controller: _emailController,
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
+                        autofillHints: const [AutofillHints.username],
+                        decoration: _authInputDecoration(
+                          hint: 'you@example.com',
+                          icon: 'assets/figma/auth/mail.svg',
+                        ),
+                        style: const TextStyle(color: _authInk, fontSize: 15),
+                        validator: (value) =>
+                            value == null || value.trim().isEmpty
+                            ? 'Enter your email or username.'
+                            : null,
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: _passwordController,
+                        obscureText: _hidePassword,
+                        textInputAction: TextInputAction.done,
+                        autofillHints: const [AutofillHints.password],
+                        decoration: _authInputDecoration(
+                          hint: 'Password',
+                          icon: 'assets/figma/auth/lock.svg',
+                          suffixIcon: IconButton(
+                            tooltip: _hidePassword
+                                ? 'Show password'
+                                : 'Hide password',
+                            onPressed: () =>
+                                setState(() => _hidePassword = !_hidePassword),
+                            icon: Icon(
+                              _hidePassword
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                              size: 19,
+                              color: _authMuted,
+                            ),
+                          ),
+                        ),
+                        style: const TextStyle(color: _authInk, fontSize: 15),
+                        validator: (value) => value == null || value.length < 6
+                            ? 'Password must be at least 6 characters.'
+                            : null,
+                        onFieldSubmitted: (_) => _submit(),
+                      ),
+                      const SizedBox(height: 16),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: _busy ? null : widget.onForgotPassword,
+                          child: const Text(
+                            'Forgot password?',
+                            style: TextStyle(
+                              color: _authPrimary,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                    validator: (value) => value == null || value.length < 6
-                        ? 'Password must be at least 6 characters.'
-                        : null,
-                    onFieldSubmitted: (_) => _submit(),
+                      if (_error != null) ...[
+                        Text(
+                          _error!,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                            fontSize: 13,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                    ],
                   ),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: _busy ? null : widget.onForgotPassword,
-                      child: const Text('Forgot password?'),
-                    ),
-                  ),
-                  if (_error != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      _error!,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
+                ),
+              ),
+              SizedBox(height: 16 * 3),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                   ShoplyPrimaryButton(
                     label: 'Sign In',
                     isLoading: _busy,
                     onPressed: _submit,
+                    height: 54,
+                    radius: 16,
+                    backgroundColor: _authPrimary,
                   ),
-                  const SizedBox(height: 15),
-                  Text(
-                    'Admin accounts can use their username; Shoply adds '
-                    '@shoply.com automatically.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: shoplyMuted,
-                      fontSize: 11,
-                      height: 1.4,
-                    ),
-                  ),
-                  const SizedBox(height: 30),
+                  const SizedBox(height: 24),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       const Text(
-                        'Don’t have an account? ',
-                        style: TextStyle(color: shoplyMuted, fontSize: 12),
+                        'Don’t have an account?',
+                        style: TextStyle(color: _authMuted, fontSize: 14),
                       ),
+                      const SizedBox(width: 4),
                       TextButton(
                         onPressed: _busy ? null : widget.onCreateAccount,
-                        child: const Text('Sign Up'),
+                        child: const Text(
+                          'Sign Up',
+                          style: TextStyle(
+                            color: _authPrimary,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
                     ],
                   ),
                 ],
               ),
-            ),
+            ],
           ),
         ),
       ),
     ),
   );
 }
+
+InputDecoration _authInputDecoration({
+  required String hint,
+  required String icon,
+  Widget? suffixIcon,
+}) => InputDecoration(
+  hintText: hint,
+  hintStyle: const TextStyle(color: _authHint, fontSize: 15),
+  prefixIcon: Padding(
+    padding: const EdgeInsetsDirectional.only(start: 16, end: 12),
+    child: SvgPicture.asset(icon),
+  ),
+  prefixIconConstraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+  suffixIcon: suffixIcon,
+  filled: true,
+  fillColor: Colors.white,
+  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+  border: OutlineInputBorder(
+    borderRadius: BorderRadius.circular(14),
+    borderSide: const BorderSide(color: _authBorder),
+  ),
+  enabledBorder: OutlineInputBorder(
+    borderRadius: BorderRadius.circular(14),
+    borderSide: const BorderSide(color: _authBorder),
+  ),
+  focusedBorder: OutlineInputBorder(
+    borderRadius: BorderRadius.circular(14),
+    borderSide: const BorderSide(color: _authPrimary, width: 1.5),
+  ),
+);
