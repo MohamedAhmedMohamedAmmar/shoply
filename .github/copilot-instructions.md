@@ -28,8 +28,11 @@ and Cloud Firestore only. Product images are Base64 data URIs stored in
 - Create reviews in a Firestore transaction: create
   `products/{productId}/reviews/{uid}` and update `ratingSum`, `ratingCount`,
   and `ratingAvg` together.
-- Wishlist, saved addresses, cart, recent searches, phone, and onboarding
-  state are stored locally, keyed by Firebase Auth UID.
+- Wishlist IDs and saved addresses are stored in owner-only Firestore documents
+  at `wishlists/{uid}` and `savedAddresses/{uid}`. Existing local entries are
+  not migrated automatically.
+- Cart, recent searches, phone, onboarding state, and notification last-seen
+  state remain local, keyed by Firebase Auth UID.
 
 ## Code style
 

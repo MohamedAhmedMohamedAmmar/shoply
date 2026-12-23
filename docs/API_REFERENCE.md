@@ -37,10 +37,14 @@ All methods are exercised end-to-end by
 | `coupons/{CODE}` | Coupons | signed-in (`get`), admin (`list`) | admin |
 | `coupons/{CODE}/redemptions/{uid}` | Coupon usage | owner + admin | owner (create) |
 | `orders/{uid}_{key}` | Orders | owner + admin | owner (create/cancel), admin (transition) |
+| `wishlists/{uid}` | Customer wishlist IDs | owner (`get`) | owner (create/update) |
+| `savedAddresses/{uid}` | Customer saved addresses | owner (`get`) | owner (create/update) |
 | `counters/{id}` | Order numbers | denied | denied |
 
 Admin-only methods require the `admin: true` custom claim on the ID token.
 Create the emulator admin with `node tools/create_admin.js`.
+Wishlist and address documents cannot be listed or deleted. Existing local
+wishlist/address values are not automatically migrated.
 
 ---
 
@@ -170,7 +174,10 @@ Signs the current user out.
 ## `LocalStore`
 
 Device-local, per-UID preferences backed by `shared_preferences`. Keys are
-`shoply.{uid}.{name}`. Nothing here hits the network, so there is no admin check.
+`shoply.{uid}.{name}`. Cart, searches, phone, onboarding, and notification
+read-state remain here. The `wishlist` and `addresses` methods are retained for
+legacy local data but active wishlist/address screens use their Firestore
+repositories instead. Nothing here hits the network, so there is no admin check.
 
 ### Constructor
 
@@ -282,6 +289,41 @@ Future<void> markNotificationsSeen(String uid, [DateTime? at])
 | `at` | `DateTime?` | no | `DateTime.now()` | Timestamp to store. |
 
 Stored as epoch milliseconds. `notificationsLastSeen` returns `null` when unset.
+
+---
+
+## `WishlistRepository`
+
+Reads and writes the signed-in customer's wishlist at `wishlists/{uid}`.
+Security rules allow only that UID to read or write its document.
+
+```dart
+WishlistRepository({FirebaseFirestore? firestore})
+Future<List<String>> ids(String uid)
+Future<void> save(String uid, List<String> ids)
+```
+
+`save` de-duplicates IDs and writes `updatedAt` with
+`FieldValue.serverTimestamp()`. The document is limited to 500 product IDs.
+Existing local IDs are not imported automatically.
+
+---
+
+## `SavedAddressRepository`
+
+Reads and writes the signed-in customer's ordered address list at
+`savedAddresses/{uid}`. Security rules allow only that UID to read or write its
+document.
+
+```dart
+SavedAddressRepository({FirebaseFirestore? firestore})
+Future<List<SavedAddress>> list(String uid)
+Future<void> save(String uid, List<SavedAddress> addresses)
+```
+
+`save` writes address snapshots and `updatedAt` with
+`FieldValue.serverTimestamp()`. The document is limited to 20 addresses.
+Existing local addresses are not imported automatically.
 
 ---
 

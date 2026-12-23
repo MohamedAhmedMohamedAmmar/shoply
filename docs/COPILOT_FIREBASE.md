@@ -3,7 +3,7 @@
 This file is the **source of truth** for GitHub Copilot in VS Code. It matches your real setup:
 **Flutter client + Firestore Security Rules, no Cloud Functions, no `users` collection (Firebase Auth only), cash on delivery only, no profile images.**
 
-> It closes the gaps found in the schema review (order tampering, coupons, stock, order numbers, reviews, cancellations, and local-only preferences).
+> It closes the gaps found in the schema review (order tampering, coupons, stock, order numbers, reviews, cancellations, and UID-scoped customer preferences).
 
 ---
 
@@ -26,7 +26,11 @@ Backend | Firebase Auth + Firestore only. Product images are Base64 data URIs in
 
 User profile | **No `users` collection.** Name/email come from Firebase Auth (`displayName`, `email`).
 
-Phone, wishlist, saved addresses, cart, recent searches, onboarding flag | **Stored locally** on the device (`shared_preferences` or Hive), keyed by uid. Not synced across devices.
+Wishlist | Firestore document `wishlists/{uid}` with owner-only access. Existing local wishlist IDs are not automatically migrated.
+
+Saved addresses | Firestore document `savedAddresses/{uid}` with owner-only access. Existing local addresses are not automatically migrated.
+
+Cart, recent searches, phone, onboarding flag, notification last-seen timestamp | Stored locally on the device in `SharedPreferences`, keyed by uid.
 
 Notifications screen | **Derived** from the user's orders (`statusHistory`) + active banners. "Read" state is local. No push (no tokens, no Functions).
 
@@ -92,6 +96,18 @@ Field | Type / values
 
 `banners.link` | `"category:<id>"` | `"product:<id>"`
 
+### UID-owned preferences
+
+`wishlists/{uid}` stores `productIds` (string array, at most 500 entries) and
+`updatedAt` (server timestamp). `savedAddresses/{uid}` stores `addresses`
+(ordered address snapshot array, at most 20 entries) and `updatedAt` (server
+timestamp). Only the matching authenticated UID can get or write either
+document; listing and deleting these documents are denied. These paths do not
+create a Firestore `users` collection.
+
+Existing local `wishlist` and `addresses` preference keys are left on the
+device and are not imported into these Firestore documents.
+
 ### 2.3 Price rules (client computes, rules verify)
 
 ```
@@ -121,7 +137,11 @@ Source of truth for schema, rules and tasks: `docs/COPILOT_FIREBASE.md`. Read it
 - Never write rules like `allow read, write: if true`. Default deny.
 - Orders are created with a WriteBatch: order doc id = `{uid}_{uuid}`; if a coupon is used, also create `coupons/{code}/redemptions/{uid}` in the same batch. `createdAt` = `FieldValue.serverTimestamp()`.
 - Reviews are created in a Firestore transaction: create `products/{pid}/reviews/{uid}` AND update the product's `ratingSum`, `ratingCount`, `ratingAvg` in the same transaction.
-- Wishlist, saved addresses, cart, recent searches, phone, onboarding flag live in local storage (keyed by uid), not Firestore.
+- Wishlist IDs and saved addresses use the owner-only Firestore documents
+  `wishlists/{uid}` and `savedAddresses/{uid}`; do not create a `users`
+  collection. Existing local values are not migrated automatically.
+- Cart, recent searches, phone, onboarding flag, and notification last-seen
+  state remain in local storage (keyed by uid).
 
 ## Code style
 - Feature-first folders: `lib/core`, `lib/model` (one class per file), `lib/repository` (one class per file), `lib/features/<feature>`.
@@ -142,7 +162,7 @@ Read docs/COPILOT_FIREBASE.md (Sections 1–2) and .github/copilot-instructions.
 Do NOT change any file yet. Audit the repo and report:
 1. Every place the Flutter code reads or writes Firestore (file, collection path, fields).
 2. Differences from the schema in Section 2 (missing fields: ratingSum, productIds, orderId on reviews, config extras; wrong order id/number format; any use of a users collection, counters, or Cloud Functions).
-3. Which features currently use no storage: wishlist, saved addresses, notifications, profile phone, points, cart.
+3. Where wishlist IDs, saved addresses, notifications, profile phone, and cart are stored.
 4. Whether any screen shows profile images or card payment.
 5. What exists in firestore.rules and firestore.indexes.json (summarize; do not edit).
 Output a table (item · status OK/MISSING/WRONG · file) and a prioritized fix list. Ask me at most one question.
@@ -165,7 +185,8 @@ Do not deploy. Tell me the deploy command at the end.
 Read docs/COPILOT_FIREBASE.md Sections 1, 2 and 6.1.
 Implement/adjust the data layer (lib/model and lib/repository) and the screens that use it:
 - AuthRepository: sign up (set displayName), login with "username or email" (no "@" → append "@shoply.com"), forgot password, logout, isAdmin (read the ID-token claim `admin`, force-refresh after login).
-- LocalStore (shared_preferences or Hive, keys prefixed with uid): wishlist ids, saved addresses, cart, recent searches, phone, onboarding flag, notifications-last-seen timestamp.
+- WishlistRepository and SavedAddressRepository: owner-only Firestore documents `wishlists/{uid}` and `savedAddresses/{uid}`.
+- LocalStore (SharedPreferences, keys prefixed with uid): cart, recent searches, phone, onboarding flag, notifications-last-seen timestamp.
 - ProductRepository: list with filters (category, price range, minRating) + sort + cursor pagination, prefix search on nameLower, getById, categories, banners, config/app (cache it).
 - CouponRepository: `get` coupons/{CODE} (never list), validate active/expiry/minSubtotal, compute discount, check the user has no redemption doc yet.
 - OrderRepository: createOrder = ONE WriteBatch (order doc `{uid}_{uuid}` + redemption doc if coupon) following Section 2.3 and the rules in 5.1; myOrders stream filtered by userId, order status filter, orderById, cancelOrder (only when status == placed, append statusHistory).
@@ -449,7 +470,7 @@ p_106 | Leather Tote Bag | 89 | – | fashion | 4.6
 - `coupons/SAVE10`: percent, 10, minSubtotal 0, expiresAt now + 1 year, active, usageLimit 1000, usedCount 0
 - `config/app`: shippingThreshold 50, shippingFee 5, maxCodTotal 2000, currency "USD", deliveryDaysMin 3, deliveryDaysMax 5, supportPhone, supportEmail, termsUrl, privacyUrl (placeholders)
 - `config/trending`: Sneakers, Smartphone, Backpack, Sunglasses, Perfume, Smart watch, Headphones
-- Do **not** create users, carts, wishlists, notifications or counters.
+- Do **not** seed users, carts, wishlists, saved-address documents, notifications or counters.
 
 ---
 
@@ -467,7 +488,9 @@ Coupon global usage limit not enforced | No server counter | One use per custome
 
 No push notifications | No FCM tokens, no Functions | Notifications screen is derived from orders
 
-Wishlist/addresses/cart not synced across devices | Stored locally | Acceptable for a COD demo; restore subcollections later if needed
+Existing local wishlist/addresses are not migrated | They remain on the device while active screens use Firestore | Import only if the user requests it
+
+Cart/searches/phone/onboarding not synced across devices | Stored locally | Acceptable for this COD demo
 
 Admin password is set through the required `ADMIN_PASSWORD` environment variable | No built-in default | Keep it out of source control and use a securely managed environment variable
 

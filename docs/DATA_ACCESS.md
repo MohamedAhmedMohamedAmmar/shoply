@@ -11,7 +11,9 @@ data is stored in Firestore; the app does not use Firebase Cloud Storage.
 | Repository / method | Firestore path or local data | Access granted by |
 |---|---|---|
 | `AuthRepository.signIn`, `signUp`, `sendPasswordReset`, `signOut`, `isAdmin` | Firebase Authentication only | Firebase Auth email/password; admin claim is assigned by trusted Admin SDK tooling |
-| `LocalStore.*` (cart, wishlist, addresses, searches, phone, onboarding, notification timestamp) | SharedPreferences only; keys `shoply.<uid>.*` | Device-local storage; no Firestore rule |
+| `LocalStore.*` (cart, searches, phone, onboarding, notification timestamp) | SharedPreferences only; keys `shoply.<uid>.*` | Device-local storage; no Firestore rule |
+| `WishlistRepository.ids`, `WishlistRepository.save` | `wishlists/{uid}` | Owner-only `get`, create, and update; list and delete denied |
+| `SavedAddressRepository.list`, `SavedAddressRepository.save` | `savedAddresses/{uid}` | Owner-only `get`, create, and update; list and delete denied |
 | `ProductRepository.list` | `products` query | `match /products/{pid}: allow read: if true`; Firestore filters active products, category, color, and name prefix; price/rating filters are applied during cursor scanning |
 | `ProductRepository.getById` | `products/{productId}` | Public product read |
 | `ProductRepository.categories` | `categories` query | `match /categories/{id}: allow read: if true` |
@@ -50,8 +52,10 @@ data is stored in Firestore; the app does not use Firebase Cloud Storage.
   transaction.
 - Reviews are create-only and are tied to the same user's delivered order and
   product; rating aggregates are changed in the same transaction.
-- There are no user profile, cart, address, wishlist, notification, or counter
-  Firestore documents.
+- There are no Firestore user profile, cart, notification, or counter documents.
+- Wishlist IDs and saved addresses are stored in the dedicated UID-scoped
+  documents above, never under a `users` collection. Existing local entries
+  are retained on-device and are not automatically migrated.
 
 For exact fields and rule semantics see [`SCHEMA.md`](SCHEMA.md) and
 [`COPILOT_FIREBASE.md`](COPILOT_FIREBASE.md). For every repository method with

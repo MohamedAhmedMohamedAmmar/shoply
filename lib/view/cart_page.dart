@@ -1,9 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../App_dependencies.dart';
 import '../model/models.dart';
 import 'shoply_components.dart';
 import 'shoply_screen.dart';
+
+const _cartCanvas = Color(0xFFF7F7FB);
+const _cartInk = Color(0xFF111827);
+const _cartMuted = Color(0xFF6B7280);
+const _cartPrimary = Color(0xFF4F46E5);
+const _cartBorder = Color(0xFFE5E7EB);
 
 class CartPage extends StatefulWidget {
   const CartPage({
@@ -158,143 +165,450 @@ class _CartPageState extends State<CartPage> {
     }
   }
 
-  Widget _line(String label, String value, {bool bold = false}) {
-    final style = TextStyle(
-      color: bold ? shoplyInk : shoplyMuted,
-      fontSize: bold ? 17 : 13,
-      fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
-    );
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+  Future<void> _clearCart() async {
+    final user = _deps!.auth.currentUser;
+    if (user == null) return;
+    try {
+      await _deps!.localStore.saveCart(user.uid, const <CartItem>[]);
+      if (!mounted) return;
+      setState(() {
+        _items = [];
+        _coupon = null;
+        _couponController.clear();
+      });
+    } catch (error) {
+      _snack(errorText(error));
+    }
+  }
+
+  Widget _headerButton({
+    required String asset,
+    required String label,
+    required VoidCallback onPressed,
+  }) => Semantics(
+    button: true,
+    label: label,
+    child: Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: _cartBorder),
+      ),
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(20),
+        child: SizedBox.square(
+          dimension: 40,
+          child: Center(child: SvgPicture.asset(asset, width: 20, height: 20)),
+        ),
+      ),
+    ),
+  );
+
+  Widget _header() => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+    child: SizedBox(
+      height: 40,
       child: Row(
         children: [
-          Text(label, style: style),
-          const Spacer(),
-          Text(value, style: style),
+          _headerButton(
+            asset: 'assets/figma/cart/back.svg',
+            label: 'Continue shopping',
+            onPressed: widget.onContinueShopping,
+          ),
+          const Expanded(
+            child: Center(
+              child: Text(
+                'My Cart',
+                style: TextStyle(
+                  color: _cartInk,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+          if (_items.isNotEmpty)
+            _headerButton(
+              asset: 'assets/figma/cart/trash.svg',
+              label: 'Clear cart',
+              onPressed: _clearCart,
+            )
+          else
+            const SizedBox.square(dimension: 40),
         ],
       ),
-    );
-  }
+    ),
+  );
+
+  Widget _quantityButton({
+    required String asset,
+    required String label,
+    required VoidCallback onPressed,
+    required bool primary,
+  }) => Semantics(
+    button: true,
+    label: label,
+    child: Material(
+      color: primary ? _cartPrimary : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: primary ? _cartPrimary : _cartBorder),
+      ),
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(14),
+        child: SizedBox.square(
+          dimension: 28,
+          child: Center(child: SvgPicture.asset(asset, width: 14, height: 14)),
+        ),
+      ),
+    ),
+  );
 
   Widget _itemCard(int index) {
     final item = _items[index];
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(10),
-      decoration: shoplyCardDecoration(),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+      ),
       child: Row(
         children: [
-          SizedBox.square(
-            dimension: 70,
-            child: ShoplyProductImage(url: item.image),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: SizedBox.square(
+              dimension: 84,
+              child: ColoredBox(
+                color: const Color(0xFFE0E7FF),
+                child: ShoplyProductImage(url: item.image),
+              ),
+            ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
                   item.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: shoplyInk,
+                    color: _cartInk,
+                    fontSize: 15,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 if (item.color != null)
-                  Text(item.color!, style: const TextStyle(color: shoplyMuted)),
-                Text(
-                  formatMoney(item.price),
-                  style: const TextStyle(color: shoplyPrimary),
-                ),
+                  Text(
+                    item.color!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: _cartMuted, fontSize: 12),
+                  ),
+                const SizedBox(height: 6),
                 Row(
                   children: [
-                    IconButton(
-                      tooltip: 'Less',
-                      onPressed: () => _setQty(index, item.qty - 1),
-                      icon: const Icon(Icons.remove_circle_outline),
+                    Text(
+                      formatMoney(item.price),
+                      style: const TextStyle(
+                        color: _cartInk,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
+                    const Spacer(),
+                    _quantityButton(
+                      asset: 'assets/figma/cart/minus.svg',
+                      label: 'Decrease quantity',
+                      onPressed: () => _setQty(index, item.qty - 1),
+                      primary: false,
+                    ),
+                    const SizedBox(width: 10),
                     Text(
                       '${item.qty}',
-                      style: const TextStyle(color: shoplyInk),
+                      style: const TextStyle(
+                        color: _cartInk,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                    IconButton(
-                      tooltip: 'More',
+                    const SizedBox(width: 10),
+                    _quantityButton(
+                      asset: 'assets/figma/cart/plus.svg',
+                      label: 'Increase quantity',
                       onPressed: () => _increase(index),
-                      icon: const Icon(Icons.add_circle_outline),
+                      primary: true,
                     ),
                   ],
                 ),
               ],
             ),
           ),
-          IconButton(
-            tooltip: 'Remove',
-            onPressed: () => _setQty(index, 0),
-            icon: const Icon(Icons.delete_outline, color: shoplyDanger),
+        ],
+      ),
+    );
+  }
+
+  Widget _couponCard() {
+    final applied = _coupon != null;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _cartBorder),
+      ),
+      child: Row(
+        children: [
+          SvgPicture.asset('assets/figma/cart/tag.svg', width: 20, height: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextField(
+              controller: _couponController,
+              textCapitalization: TextCapitalization.characters,
+              style: const TextStyle(color: _cartInk, fontSize: 15),
+              decoration: const InputDecoration(
+                hintText: 'Coupon code',
+                hintStyle: TextStyle(color: _cartMuted, fontSize: 15),
+                border: InputBorder.none,
+                isDense: true,
+                contentPadding: EdgeInsets.zero,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: _applyCoupon,
+            style: TextButton.styleFrom(
+              backgroundColor: applied
+                  ? const Color(0xFFEEF0FF)
+                  : Colors.transparent,
+              foregroundColor: _cartPrimary,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            child: Text(
+              applied ? 'Applied' : 'Apply',
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
           ),
         ],
       ),
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    if (_loading) return const Center(child: CircularProgressIndicator());
-    if (_error != null) {
-      return ShoplyMessage(
-        icon: Icons.error_outline,
-        title: 'Could not load cart',
-        message: _error,
-        actionLabel: 'Retry',
-        onAction: _load,
-      );
-    }
-    if (_items.isEmpty) {
-      return ShoplyMessage(
-        icon: Icons.shopping_bag_outlined,
-        title: 'Your cart is empty',
-        actionLabel: 'Continue shopping',
-        onAction: widget.onContinueShopping,
-      );
-    }
-    return ListView(
-      padding: const EdgeInsets.all(16),
+  Widget _summaryLine(
+    String label,
+    String value, {
+    Color valueColor = _cartInk,
+  }) => Row(
+    children: [
+      Text(label, style: const TextStyle(color: _cartMuted, fontSize: 14)),
+      const Spacer(),
+      Text(
+        value,
+        style: TextStyle(
+          color: valueColor,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+    ],
+  );
+
+  Widget _summaryCard() => Container(
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Column(
       children: [
-        for (var i = 0; i < _items.length; i++) _itemCard(i),
+        _summaryLine('Subtotal', formatMoney(_subtotal)),
+        const SizedBox(height: 12),
+        _summaryLine(
+          'Shipping',
+          _shipping == 0 ? 'Free' : formatMoney(_shipping),
+          valueColor: _shipping == 0 ? const Color(0xFF16A34A) : _cartInk,
+        ),
+        if (_discount > 0) ...[
+          const SizedBox(height: 12),
+          _summaryLine(
+            'Discount (${_coupon!.code})',
+            '-${formatMoney(_discount)}',
+            valueColor: const Color(0xFFEF4444),
+          ),
+        ],
+        const SizedBox(height: 12),
+        const Divider(height: 1, color: _cartBorder),
+        const SizedBox(height: 12),
         Row(
           children: [
-            Expanded(
-              child: TextField(
-                controller: _couponController,
-                decoration: shoplyInputDecoration(
-                  label: 'Coupon code',
-                  icon: Icons.local_offer_outlined,
-                ),
+            const Text(
+              'Total',
+              style: TextStyle(
+                color: _cartInk,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
               ),
             ),
-            TextButton(onPressed: _applyCoupon, child: const Text('Apply')),
+            const Spacer(),
+            Text(
+              formatMoney(_total),
+              style: const TextStyle(
+                color: _cartInk,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ],
         ),
-        const SizedBox(height: 12),
-        _line('Subtotal', formatMoney(_subtotal)),
-        if (_discount > 0) _line('Discount', '-${formatMoney(_discount)}'),
-        _line('Shipping', _shipping == 0 ? 'Free' : formatMoney(_shipping)),
-        _line('Total', formatMoney(_total), bold: true),
-        const SizedBox(height: 12),
-        ShoplyPrimaryButton(
-          label: 'Checkout',
-          onPressed: _total > _config.maxCodTotal
-              ? null
-              : () => _snack('Checkout screen is not built yet.'),
+      ],
+    ),
+  );
+
+  Widget _checkoutButton() => Padding(
+    padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: double.infinity,
+          height: 54,
+          child: FilledButton(
+            onPressed: _total > _config.maxCodTotal
+                ? null
+                : () => _snack('Checkout screen is not built yet.'),
+            style: FilledButton.styleFrom(
+              backgroundColor: _cartPrimary,
+              foregroundColor: Colors.white,
+              disabledBackgroundColor: const Color(0xFFD1D5DB),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+            child: const Text(
+              'Checkout',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            ),
+          ),
         ),
         if (_total > _config.maxCodTotal)
-          Text(
-            'Cash on delivery limit is ${formatMoney(_config.maxCodTotal)}.',
-            style: const TextStyle(color: shoplyDanger),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              'Cash on delivery limit is ${formatMoney(_config.maxCodTotal)}.',
+              style: const TextStyle(color: shoplyDanger, fontSize: 12),
+            ),
           ),
       ],
-    );
-  }
+    ),
+  );
+
+  Widget _emptyCart() => Padding(
+    padding: const EdgeInsets.fromLTRB(32, 0, 32, 24),
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Container(
+          width: 150,
+          height: 150,
+          decoration: const BoxDecoration(
+            color: Color(0xFFEEF0FF),
+            shape: BoxShape.circle,
+          ),
+          child: Center(
+            child: SvgPicture.asset(
+              'assets/figma/cart/empty_bag.svg',
+              width: 68,
+              height: 68,
+            ),
+          ),
+        ),
+        const SizedBox(height: 32),
+        const Text(
+          'Your cart is empty',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: _cartInk,
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 12),
+        const Text(
+          'Looks like you haven’t added anything yet. Explore our products and find something you love.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: _cartMuted, fontSize: 15, height: 22 / 15),
+        ),
+        const SizedBox(height: 40),
+        SizedBox(
+          width: double.infinity,
+          height: 54,
+          child: FilledButton(
+            onPressed: widget.onContinueShopping,
+            style: FilledButton.styleFrom(
+              backgroundColor: _cartPrimary,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+            child: const Text(
+              'Start Shopping',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: _cartCanvas,
+    child: Column(
+      children: [
+        _header(),
+        Expanded(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _error != null
+              ? Center(
+                  child: ShoplyMessage(
+                    icon: Icons.error_outline,
+                    title: 'Could not load cart',
+                    message: _error,
+                    actionLabel: 'Retry',
+                    onAction: _load,
+                  ),
+                )
+              : _items.isEmpty
+              ? _emptyCart()
+              : Column(
+                  children: [
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(24, 4, 24, 16),
+                        children: [
+                          for (var i = 0; i < _items.length; i++) _itemCard(i),
+                          _couponCard(),
+                          _summaryCard(),
+                        ],
+                      ),
+                    ),
+                    _checkoutButton(),
+                  ],
+                ),
+        ),
+      ],
+    ),
+  );
 }

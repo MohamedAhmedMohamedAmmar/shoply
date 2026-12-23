@@ -11,6 +11,8 @@ import 'repository/notifications_repository.dart';
 import 'repository/order_repository.dart';
 import 'repository/product_repository.dart';
 import 'repository/review_repository.dart';
+import 'repository/saved_address_repository.dart';
+import 'repository/wishlist_repository.dart';
 
 /// One place that creates every repository, sharing the SAME Firestore/Auth
 /// instances and wiring the repositories that depend on each other
@@ -25,6 +27,8 @@ class AppDependencies {
     required this.reviews,
     required this.notifications,
     required this.adminData,
+    required this.savedAddresses,
+    required this.wishlists,
   });
 
   final AuthRepository auth;
@@ -35,6 +39,8 @@ class AppDependencies {
   final ReviewRepository reviews;
   final NotificationsRepository notifications;
   final AdminDataRepository adminData;
+  final SavedAddressRepository savedAddresses;
+  final WishlistRepository wishlists;
 
   /// Pass fakes/emulator instances in tests; defaults to the real Firebase.
   factory AppDependencies.create({
@@ -69,6 +75,8 @@ class AppDependencies {
         auth: fa,
       ),
       adminData: AdminDataRepository(firestore: db),
+      savedAddresses: SavedAddressRepository(firestore: db),
+      wishlists: WishlistRepository(firestore: db),
     );
   }
 }

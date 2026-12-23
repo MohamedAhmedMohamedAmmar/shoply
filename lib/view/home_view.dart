@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 
+import '../app_theme.dart';
 import '../model/models.dart';
 import '../repository/repositories.dart';
-import '../features_test/shop/shop_ui.dart';
+import '../features_test/shop/shop_ui.dart' show NotificationsPage;
+import 'addresses_view.dart';
+import 'cart_page.dart';
+import 'product_detail_page.dart';
 import 'profile_view.dart';
 import 'search_view.dart';
 import 'shoply_components.dart';
+import 'storefront_page.dart';
 import 'wishlist_view.dart';
 
 class HomeView extends StatefulWidget {
@@ -29,7 +34,7 @@ class _HomeViewState extends State<HomeView> {
 
   void _selectTab(int tab) => setState(() {
     _tab = tab;
-    // Re-read the device-local wishlist whenever its tab becomes active.
+    // Re-read the remote wishlist whenever its tab becomes active.
     if (tab == 2) _wishlistToken++;
     if (tab == 3) _cartToken++;
   });
@@ -47,132 +52,126 @@ class _HomeViewState extends State<HomeView> {
     if (value.isEmpty) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (resultContext) => Scaffold(
-          appBar: AppBar(title: Text('Results for "$value"')),
-          body: StorefrontPage(
-            initialSearch: value,
-            onOpenCart: () {
-              Navigator.of(resultContext).pop();
-              _selectTab(3);
-            },
+        builder: (resultContext) => Theme(
+          data: AppTheme.light(),
+          child: Scaffold(
+            appBar: AppBar(title: Text('Results for "$value"')),
+            body: StorefrontPage(
+              initialSearch: value,
+              onOpenCart: () {
+                Navigator.of(resultContext).pop();
+                _selectTab(3);
+              },
+            ),
           ),
         ),
       ),
     );
   }
 
-  Future<void> _openNotifications() async {
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const NotificationsPage()));
+  Future<void> _openAddresses() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            Theme(data: AppTheme.light(), child: const AddressesView()),
+      ),
+    );
   }
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: shoplyCanvas,
-    body: SafeArea(
-      child: IndexedStack(
-        index: _tab,
-        children: [
-          Column(
-            children: [
-              _HomeLocationHeader(onNotifications: _openNotifications),
-              Expanded(child: StorefrontPage(onOpenCart: () => _selectTab(3))),
-            ],
-          ),
-          SearchView(
-            authRepository: widget.authRepository,
-            onBack: () => _selectTab(0),
-            onSearch: _openSearchResults,
-          ),
-          WishlistView(
-            onOpenProduct: _openProduct,
-            reloadToken: _wishlistToken,
-          ),
-          CartPage(
-            onContinueShopping: () => _selectTab(0),
-            reloadToken: _cartToken,
-          ),
-          ProfileView(isAdmin: widget.isAdmin),
-        ],
+  Future<void> _openNotifications() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            Theme(data: AppTheme.light(), child: const NotificationsPage()),
       ),
-    ),
-    bottomNavigationBar: NavigationBar(
-      selectedIndex: _tab,
-      onDestinationSelected: _selectTab,
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.home_outlined),
-          selectedIcon: Icon(Icons.home),
-          label: 'Home',
-        ),
-        NavigationDestination(icon: Icon(Icons.search), label: 'Explore'),
-        NavigationDestination(
-          icon: Icon(Icons.favorite_border),
-          selectedIcon: Icon(Icons.favorite),
-          label: 'Wishlist',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.shopping_bag_outlined),
-          selectedIcon: Icon(Icons.shopping_bag),
-          label: 'Cart',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.person_outline),
-          selectedIcon: Icon(Icons.person),
-          label: 'Profile',
-        ),
-      ],
-    ),
-  );
-}
+    );
+  }
 
-class _HomeLocationHeader extends StatelessWidget {
-  const _HomeLocationHeader({required this.onNotifications});
-
-  final VoidCallback onNotifications;
+  Widget _navIcon(int index, IconData icon) =>
+      Icon(icon, color: _tab == index ? shoplyPrimary : shoplyMuted);
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(17, 7, 14, 3),
-    child: Row(
-      children: [
-        const Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Deliver to',
-                style: TextStyle(color: shoplyMuted, fontSize: 11),
-              ),
-              SizedBox(height: 3),
-              Row(
-                children: [
-                  Icon(Icons.location_on, color: shoplyPrimary, size: 15),
-                  SizedBox(width: 3),
-                  Text(
-                    'Cairo, Egypt',
-                    style: TextStyle(
-                      color: shoplyInk,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+  Widget build(BuildContext context) => Theme(
+    data: AppTheme.light(),
+    child: Scaffold(
+      backgroundColor: shoplyCanvas,
+      body: SafeArea(
+        child: IndexedStack(
+          index: _tab,
+          children: [
+            StorefrontPage(
+              onOpenCart: () => _selectTab(3),
+              onOpenSearch: () => _selectTab(1),
+              onOpenAddresses: _openAddresses,
+              onOpenNotifications: _openNotifications,
+            ),
+            SearchView(
+              authRepository: widget.authRepository,
+              onBack: () => _selectTab(0),
+              onSearch: _openSearchResults,
+            ),
+            WishlistView(
+              onOpenProduct: _openProduct,
+              reloadToken: _wishlistToken,
+            ),
+            CartPage(
+              onContinueShopping: () => _selectTab(0),
+              reloadToken: _cartToken,
+            ),
+            ProfileView(isAdmin: widget.isAdmin),
+          ],
+        ),
+      ),
+      bottomNavigationBar: NavigationBarTheme(
+        data: NavigationBarThemeData(
+          height: 70,
+          backgroundColor: Colors.white,
+          indicatorColor: Colors.transparent,
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          labelTextStyle: WidgetStateProperty.resolveWith(
+            (states) => TextStyle(
+              color: states.contains(WidgetState.selected)
+                  ? shoplyPrimary
+                  : shoplyMuted,
+              fontSize: 11,
+              fontWeight: states.contains(WidgetState.selected)
+                  ? FontWeight.w600
+                  : FontWeight.w400,
+            ),
           ),
         ),
-        IconButton(
-          tooltip: 'Notifications',
-          onPressed: onNotifications,
-          style: IconButton.styleFrom(
-            backgroundColor: Colors.white,
-            side: const BorderSide(color: shoplyBorder),
-          ),
-          icon: const Icon(Icons.notifications_none, size: 20),
+        child: NavigationBar(
+          selectedIndex: _tab,
+          onDestinationSelected: _selectTab,
+          destinations: [
+            NavigationDestination(
+              icon: _navIcon(0, Icons.home_outlined),
+              selectedIcon: _navIcon(0, Icons.home_outlined),
+              label: 'Home',
+            ),
+            NavigationDestination(
+              icon: _navIcon(1, Icons.search),
+              selectedIcon: _navIcon(1, Icons.search),
+              label: 'Explore',
+            ),
+            NavigationDestination(
+              icon: _navIcon(2, Icons.favorite_border),
+              selectedIcon: _navIcon(2, Icons.favorite_border),
+              label: 'Wishlist',
+            ),
+            NavigationDestination(
+              icon: _navIcon(3, Icons.shopping_bag_outlined),
+              selectedIcon: _navIcon(3, Icons.shopping_bag_outlined),
+              label: 'Cart',
+            ),
+            NavigationDestination(
+              icon: _navIcon(4, Icons.person_outline),
+              selectedIcon: _navIcon(4, Icons.person_outline),
+              label: 'Profile',
+            ),
+          ],
         ),
-      ],
+      ),
     ),
   );
 }

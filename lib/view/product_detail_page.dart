@@ -43,8 +43,12 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   Future<void> _loadWishlist() async {
     final user = _deps!.auth.currentUser;
     if (user == null) return;
-    final ids = await _deps!.localStore.wishlist(user.uid);
-    if (mounted) setState(() => _wished = ids.contains(_product.id));
+    try {
+      final ids = await _deps!.wishlists.ids(user.uid);
+      if (mounted) setState(() => _wished = ids.contains(_product.id));
+    } catch (error) {
+      _snack(errorText(error));
+    }
   }
 
   void _snack(String message) {
@@ -57,15 +61,19 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   Future<void> _toggleWishlist() async {
     final user = _deps!.auth.currentUser;
     if (user == null) return _snack('Sign in to use the wishlist.');
-    final ids = await _deps!.localStore.wishlist(user.uid);
-    final add = !ids.contains(_product.id);
-    if (add) {
-      ids.add(_product.id);
-    } else {
-      ids.remove(_product.id);
+    try {
+      final ids = await _deps!.wishlists.ids(user.uid);
+      final add = !ids.contains(_product.id);
+      if (add) {
+        ids.add(_product.id);
+      } else {
+        ids.remove(_product.id);
+      }
+      await _deps!.wishlists.save(user.uid, ids);
+      if (mounted) setState(() => _wished = add);
+    } catch (error) {
+      _snack(errorText(error));
     }
-    await _deps!.localStore.saveWishlist(user.uid, ids);
-    if (mounted) setState(() => _wished = add);
   }
 
   Future<void> _addToCart() async {

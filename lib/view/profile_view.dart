@@ -31,20 +31,18 @@ class _ProfileViewState extends State<ProfileView> {
     _deps ??= AppScope.of(context);
     final user = _deps!.auth.currentUser;
     if (user != null && _wishlistIds == null) {
-      _wishlistIds = _deps!.localStore.wishlist(user.uid);
+      _wishlistIds = _deps!.wishlists.ids(user.uid);
     }
   }
 
   void _refresh() => setState(() {
     final user = _deps?.auth.currentUser;
-    _wishlistIds = user == null ? null : _deps!.localStore.wishlist(user.uid);
+    _wishlistIds = user == null ? null : _deps!.wishlists.ids(user.uid);
   });
 
   Future<void> _openEditProfile() async {
     final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
-        builder: (_) => const EditProfileView(),
-      ),
+      MaterialPageRoute<bool>(builder: (_) => const EditProfileView()),
     );
     if (changed == true && mounted) _refresh();
   }
@@ -81,9 +79,9 @@ class _ProfileViewState extends State<ProfileView> {
     }
   }
 
-  void _snack(String message) => ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(message)),
-  );
+  void _snack(String message) => ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(SnackBar(content: Text(message)));
 
   @override
   Widget build(BuildContext context) {
@@ -152,9 +150,7 @@ class _ProfileViewState extends State<ProfileView> {
                 icon: Icons.receipt_long_outlined,
                 label: 'My Orders',
                 onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const MyOrdersView(),
-                  ),
+                  MaterialPageRoute<void>(builder: (_) => const MyOrdersView()),
                 ),
               ),
               _divider(),
@@ -168,7 +164,9 @@ class _ProfileViewState extends State<ProfileView> {
                 icon: Icons.location_on_outlined,
                 label: 'Addresses',
                 onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const AddressesView()),
+                  MaterialPageRoute<void>(
+                    builder: (_) => const AddressesView(),
+                  ),
                 ),
               ),
               _divider(),
@@ -207,12 +205,8 @@ class _ProfileViewState extends State<ProfileView> {
     );
   }
 
-  Widget _divider() => const Divider(
-    height: 1,
-    thickness: 1,
-    color: shoplyBorder,
-    indent: 14,
-  );
+  Widget _divider() =>
+      const Divider(height: 1, thickness: 1, color: shoplyBorder, indent: 14);
 }
 
 class _StatsCard extends StatelessWidget {
@@ -232,13 +226,18 @@ class _StatsCard extends StatelessWidget {
             stream: deps.orders.myOrders(),
             builder: (context, snapshot) {
               final orders = snapshot.data;
-              final delivered =
-                  orders?.where((order) => order.status == 'delivered').length;
+              final delivered = orders
+                  ?.where((order) => order.status == 'delivered')
+                  .length;
               return Row(
                 children: [
-                  Expanded(child: _StatTile(count: orders?.length, label: 'Orders')),
+                  Expanded(
+                    child: _StatTile(count: orders?.length, label: 'Orders'),
+                  ),
                   _statDivider(),
-                  Expanded(child: _StatTile(count: delivered, label: 'Delivered')),
+                  Expanded(
+                    child: _StatTile(count: delivered, label: 'Delivered'),
+                  ),
                 ],
               );
             },
@@ -248,18 +247,15 @@ class _StatsCard extends StatelessWidget {
         Expanded(
           child: FutureBuilder<List<String>>(
             future: wishlistIds,
-            builder: (context, snapshot) => _StatTile(
-              count: snapshot.data?.length,
-              label: 'Wishlist',
-            ),
+            builder: (context, snapshot) =>
+                _StatTile(count: snapshot.data?.length, label: 'Wishlist'),
           ),
         ),
       ],
     ),
   );
 
-  Widget _statDivider() =>
-      Container(width: 1, height: 32, color: shoplyBorder);
+  Widget _statDivider() => Container(width: 1, height: 32, color: shoplyBorder);
 }
 
 class _StatTile extends StatelessWidget {
@@ -280,10 +276,7 @@ class _StatTile extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 2),
-      Text(
-        label,
-        style: const TextStyle(color: shoplyMuted, fontSize: 11),
-      ),
+      Text(label, style: const TextStyle(color: shoplyMuted, fontSize: 11)),
     ],
   );
 }

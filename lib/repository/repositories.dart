@@ -15,3 +15,5 @@ export 'product_page.dart';
 export 'product_repository.dart';
 export 'product_sort.dart';
 export 'review_repository.dart';
+export 'saved_address_repository.dart';
+export 'wishlist_repository.dart';

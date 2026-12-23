@@ -6,8 +6,7 @@ import 'add_address_view.dart';
 import 'shoply_components.dart';
 import 'shoply_screen.dart';
 
-/// My Addresses. Addresses live on the device (LocalStore, keyed by the Auth
-/// UID). The first address in the list is the default one.
+/// My Addresses. The first address in the list is the default one.
 class AddressesView extends StatefulWidget {
   const AddressesView({super.key, this.onBack});
 
@@ -35,7 +34,7 @@ class _AddressesViewState extends State<AddressesView> {
   Future<List<SavedAddress>> _load() async {
     final uid = _uid;
     if (uid == null) throw StateError('Sign in to view your addresses.');
-    return _deps!.localStore.addresses(uid);
+    return _deps!.savedAddresses.list(uid);
   }
 
   void _reload() {
@@ -74,10 +73,7 @@ class _AddressesViewState extends State<AddressesView> {
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text(
-              'Delete',
-              style: TextStyle(color: shoplyDanger),
-            ),
+            child: const Text('Delete', style: TextStyle(color: shoplyDanger)),
           ),
         ],
       ),
@@ -87,7 +83,7 @@ class _AddressesViewState extends State<AddressesView> {
     if (uid == null) return;
     try {
       final next = [...all]..removeAt(index);
-      await _deps!.localStore.saveAddresses(uid, next);
+      await _deps!.savedAddresses.save(uid, next);
       if (mounted) _reload();
     } catch (error) {
       _snack(errorText(error));

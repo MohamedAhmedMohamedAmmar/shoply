@@ -5,7 +5,7 @@ import '../model/models.dart';
 import 'shoply_components.dart';
 import 'shoply_screen.dart';
 
-/// Wishlist tab: 2-column grid of the products saved on this device.
+/// Wishlist tab: 2-column grid of the user's saved products.
 class WishlistView extends StatefulWidget {
   const WishlistView({
     super.key,
@@ -17,7 +17,7 @@ class WishlistView extends StatefulWidget {
   final ValueChanged<Product> onOpenProduct;
 
   /// Bumped by HomeView when the tab becomes active so the grid re-reads the
-  /// local wishlist (hearts may have been toggled elsewhere).
+  /// Firestore wishlist (hearts may have been toggled elsewhere).
   final int reloadToken;
   final Future<List<Product>> Function()? productLoader;
 
@@ -51,7 +51,7 @@ class _WishlistViewState extends State<WishlistView> {
     final deps = _deps!;
     final user = deps.auth.currentUser;
     if (user == null) throw StateError('Sign in to view your wishlist.');
-    final ids = await deps.localStore.wishlist(user.uid);
+    final ids = await deps.wishlists.ids(user.uid);
     final products = await Future.wait(ids.map(deps.products.getById));
     return products.whereType<Product>().toList();
   }
@@ -66,14 +66,21 @@ class _WishlistViewState extends State<WishlistView> {
     final deps = _deps!;
     final user = deps.auth.currentUser;
     if (user == null) return;
-    final ids = await deps.localStore.wishlist(user.uid);
-    ids.remove(product.id);
-    await deps.localStore.saveWishlist(user.uid, ids);
-    _reload();
-    if (mounted) {
+    try {
+      final ids = await deps.wishlists.ids(user.uid);
+      ids.remove(product.id);
+      await deps.wishlists.save(user.uid, ids);
+      if (!mounted) return;
+      _reload();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('${product.name} removed from wishlist.')),
       );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(errorText(error))));
+      }
     }
   }
 

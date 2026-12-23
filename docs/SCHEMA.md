@@ -5,7 +5,8 @@ images are stored as Base64 data URIs in Firestore; non-Firebase external image
 URLs are also supported for seed placeholders.
 There are no Cloud Functions, REST endpoints, Firestore `users` collection, or
 active `counters` collection. Firebase Auth is the only user identity store.
-Customer-only preferences are kept on-device and keyed by the Auth UID.
+Wishlist IDs and saved addresses use owner-only UID-scoped Firestore documents.
+Cart and other device preferences remain local and are keyed by the Auth UID.
 
 ## Firestore collections
 
@@ -67,6 +68,28 @@ document for the session.
 ### `config/trending`
 
 Public search suggestions: `terms` (string[]). Writes require the admin claim.
+
+### `wishlists/{uid}`
+
+Private wishlist document for the matching Firebase Auth UID. Only the owner
+may get, create, or update it; list and delete are denied. Existing local
+wishlist IDs are not automatically migrated.
+
+| Field | Type | Purpose |
+|---|---|---|
+| `productIds` | string[] | Saved product IDs; at most 500 |
+| `updatedAt` | Timestamp | `FieldValue.serverTimestamp()` |
+
+### `savedAddresses/{uid}`
+
+Private ordered address list for the matching Firebase Auth UID. Only the
+owner may get, create, or update it; list and delete are denied. Existing local
+addresses are not automatically migrated.
+
+| Field | Type | Purpose |
+|---|---|---|
+| `addresses` | map[] | Ordered snapshots with `label`, `fullName`, `phone`, `street`, `city`, and `postalCode`; at most 20 |
+| `updatedAt` | Timestamp | `FieldValue.serverTimestamp()` |
 
 ### `coupons/{CODE}`
 
@@ -133,17 +156,18 @@ with its product document.
 
 ## Device-local data
 
-All local keys are prefixed with `shoply.<uid>.` and remain on the device:
+Local keys are prefixed with `shoply.<uid>.` and remain on the device:
 
 | Key suffix | Stored value |
 |---|---|
 | `cart` | Product snapshot items and quantities |
-| `wishlist` | Product IDs |
-| `addresses` | Saved address snapshots |
 | `recentSearches` | Recent query strings |
 | `phone` | Profile phone |
 | `onboarding` | Onboarding completion flag |
 | `notificationsLastSeen` | Local last-seen timestamp for derived notifications |
+
+Legacy local `wishlist` and `addresses` keys are left untouched on existing
+devices, but the active app reads and writes those features through Firestore.
 
 Notifications are derived from order status history and active banners; there
 are no notification documents, push tokens, or server functions.

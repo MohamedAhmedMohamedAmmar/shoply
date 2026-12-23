@@ -102,7 +102,7 @@ class _AddAddressViewState extends State<AddAddressView> {
       _saving = true;
     });
     try {
-      final list = [...await deps.localStore.addresses(uid)];
+      final list = [...await deps.savedAddresses.list(uid)];
       final address = SavedAddress(
         label: _label,
         fullName: _name.text.trim(),
@@ -123,7 +123,7 @@ class _AddAddressViewState extends State<AddAddressView> {
         list.removeAt(position);
         list.insert(0, address);
       }
-      await deps.localStore.saveAddresses(uid, list);
+      await deps.savedAddresses.save(uid, list);
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (error) {
