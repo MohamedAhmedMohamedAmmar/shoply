@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../model/models.dart';
+import '../App_dependencies.dart';
 import '../repository/repositories.dart';
 import '../features_test/shop/shop_ui.dart';
 import 'profile_view.dart';
 import 'search_view.dart';
+import 'notifications_view.dart';
 import 'shoply_components.dart';
 import 'wishlist_view.dart';
 
@@ -62,9 +64,14 @@ class _HomeViewState extends State<HomeView> {
   }
 
   Future<void> _openNotifications() async {
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const NotificationsPage()));
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => NotificationsView(
+          repository: AppScope.of(context).notifications,
+          onBack: () => Navigator.of(context).pop(),
+        ),
+      ),
+    );
   }
 
   @override

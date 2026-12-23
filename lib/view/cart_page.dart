@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../App_dependencies.dart';
 import '../model/models.dart';
 import 'shoply_components.dart';
+import 'checkout_view.dart';
+import 'order_success_view.dart';
 import 'shoply_screen.dart';
 
 class CartPage extends StatefulWidget {
@@ -134,6 +136,72 @@ class _CartPageState extends State<CartPage> {
       return _snack('No more in stock.');
     }
     await _setQty(index, _items[index].qty + 1);
+  }
+
+  Future<void> _openCheckout() async {
+    final user = _deps!.auth.currentUser;
+    if (user == null) {
+      _snack('Please sign in before checkout.');
+      return;
+    }
+
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => CheckoutView(
+          subtotal: _subtotal,
+          discount: _discount,
+          shipping: _shipping,
+          onPlaceOrder:
+              ({
+                required String fullName,
+                required String phone,
+                required String street,
+                required String city,
+                required String postalCode,
+                required String paymentMethod,
+              }) async {
+                final address = SavedAddress(
+                  label: 'Home',
+                  fullName: fullName,
+                  phone: phone,
+                  street: street,
+                  city: city,
+                  postalCode: postalCode,
+                );
+
+                final orderId = await _deps!.orders.createOrder(
+                  items: List<CartItem>.from(_items),
+                  address: address,
+                  couponCode: _coupon?.code,
+                );
+
+                final order = await _deps!.orders.orderById(orderId);
+                await _deps!.localStore.saveCart(user.uid, []);
+
+                if (!mounted) return;
+                setState(() {
+                  _items = [];
+                  _coupon = null;
+                  _couponController.clear();
+                });
+
+                await Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => OrderSuccessView(
+                      orderNumber: order?.number ?? orderId,
+                      onContinueShopping: () {
+                        Navigator.of(
+                          context,
+                        ).popUntil((route) => route.isFirst);
+                        widget.onContinueShopping();
+                      },
+                    ),
+                  ),
+                );
+              },
+        ),
+      ),
+    );
   }
 
   void _snack(String message) {
@@ -285,9 +353,7 @@ class _CartPageState extends State<CartPage> {
         const SizedBox(height: 12),
         ShoplyPrimaryButton(
           label: 'Checkout',
-          onPressed: _total > _config.maxCodTotal
-              ? null
-              : () => _snack('Checkout screen is not built yet.'),
+          onPressed: _total > _config.maxCodTotal ? null : _openCheckout,
         ),
         if (_total > _config.maxCodTotal)
           Text(
