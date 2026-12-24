@@ -22,7 +22,7 @@ class AuthRepository {
 
   Future<UserCredential> signIn(String usernameOrEmail, String password) async {
     final credential = await _auth.signInWithEmailAndPassword(
-      email: AuthRepository.normalizeLogin(usernameOrEmail),
+      email: usernameOrEmail,
       password: password,
     );
     await credential.user?.getIdTokenResult(true);

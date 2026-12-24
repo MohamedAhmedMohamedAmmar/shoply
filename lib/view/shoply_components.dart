@@ -110,6 +110,18 @@ class ShoplyBackButton extends StatelessWidget {
   );
 }
 
+String? validateShoplyEmail(String? value) {
+  final email = value?.trim() ?? '';
+  if (email.isEmpty) return 'Enter your email address.';
+  final valid = RegExp(
+    r'^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$',
+  ).hasMatch(email);
+  if (!valid || email.contains('..') || email.startsWith('.')) {
+    return 'Enter a valid email address.';
+  }
+  return null;
+}
+
 String authErrorMessage(Object error) {
   if (error is! FirebaseAuthException) return error.toString();
   return switch (error.code) {

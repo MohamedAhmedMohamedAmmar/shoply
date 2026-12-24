@@ -54,7 +54,7 @@ class _SignUpViewState extends State<SignUpView> {
     });
     try {
       await widget.authRepository.signUp(
-        email: _emailController.text,
+        email: _emailController.text.trim(),
         password: _passwordController.text,
         displayName: _nameController.text,
       );
@@ -133,16 +133,7 @@ class _SignUpViewState extends State<SignUpView> {
                     icon: 'assets/figma/auth/mail.svg',
                   ),
                   style: const TextStyle(color: _authInk, fontSize: 15),
-                  validator: (value) {
-                    final email = value?.trim() ?? '';
-                    if (email.isEmpty) return 'Enter your email address.';
-                    if (!RegExp(
-                      r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-                    ).hasMatch(email)) {
-                      return 'Enter a valid email address.';
-                    }
-                    return null;
-                  },
+                  validator: validateShoplyEmail,
                 ),
                 const SizedBox(height: 16),
                 TextFormField(

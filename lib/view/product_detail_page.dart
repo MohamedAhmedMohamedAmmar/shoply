@@ -227,10 +227,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   );
 
   Widget _hero() => SizedBox(
-    height: 260,
+    height: 340,
     width: double.infinity,
     child: _product.images.isEmpty
-        ? const ShoplyProductImage(fit: BoxFit.cover)
+        ? const ShoplyProductImage(fit: BoxFit.contain)
         : Stack(
             fit: StackFit.expand,
             children: [
@@ -241,9 +241,12 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(24),
-                    child: ShoplyProductImage(
-                      url: _product.images[index],
-                      fit: BoxFit.cover,
+                    child: ColoredBox(
+                      color: Colors.white,
+                      child: ShoplyProductImage(
+                        url: _product.images[index],
+                        fit: BoxFit.contain,
+                      ),
                     ),
                   ),
                 ),

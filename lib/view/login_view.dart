@@ -33,9 +33,7 @@ class LoginView extends StatefulWidget {
 class _LoginViewState extends State<LoginView> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
-  final _passwordController = TextEditingController(
-    text: _useFirebaseEmulators ? 'admin123' : '',
-  );
+  final _passwordController = TextEditingController(text: '');
   final _localStore = LocalStore();
   bool _busy = false;
   bool _hidePassword = true;
@@ -56,8 +54,8 @@ class _LoginViewState extends State<LoginView> {
     });
     try {
       await widget.authRepository.signIn(
-        _emailController.text,
-        _passwordController.text,
+        _emailController.text.trim(),
+        _passwordController.text.trim(),
       );
       final uid = widget.authRepository.currentUser?.uid;
       if (uid != null) await _localStore.setOnboardingComplete(uid, true);
@@ -105,7 +103,6 @@ class _LoginViewState extends State<LoginView> {
               Center(
                 child: Form(
                   key: _formKey,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -119,16 +116,7 @@ class _LoginViewState extends State<LoginView> {
                           icon: 'assets/figma/auth/mail.svg',
                         ),
                         style: const TextStyle(color: _authInk, fontSize: 15),
-                        validator: (value) {
-                          final email = value?.trim() ?? '';
-                          if (email.isEmpty) return 'Enter your email address.';
-                          if (!RegExp(
-                            r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-                          ).hasMatch(email)) {
-                            return 'Enter a valid email address.';
-                          }
-                          return null;
-                        },
+                        validator: validateShoplyEmail,
                       ),
                       const SizedBox(height: 16),
                       TextFormField(
