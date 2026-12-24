@@ -80,4 +80,5 @@ app.*.map.json
 /firebase
 /test
 /tools
+/tool
 /tests

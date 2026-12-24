@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// ============================================================================
 /// SHOPLY DESIGN TOKENS
@@ -72,6 +73,13 @@ class AppTheme {
         scrolledUnderElevation: 1,
         backgroundColor: Colors.transparent,
         foregroundColor: scheme.onSurface,
+        systemOverlayStyle: brightness == Brightness.light
+            ? const SystemUiOverlayStyle(
+                statusBarColor: Colors.transparent,
+                statusBarIconBrightness: Brightness.dark,
+                statusBarBrightness: Brightness.light,
+              )
+            : SystemUiOverlayStyle.light,
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(

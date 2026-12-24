@@ -4,7 +4,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../App_dependencies.dart';
 import '../app_theme.dart';
 import '../model/models.dart';
-import 'cart_page.dart';
 import 'reviews_view.dart';
 import 'shoply_components.dart';
 import 'shoply_screen.dart';
@@ -31,6 +30,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   AppDependencies? _deps;
   String? _color;
   int _qty = 1;
+  int _imageIndex = 0;
   bool _wished = false;
   bool _adding = false;
 
@@ -215,11 +215,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         child: SizedBox.square(
           dimension: 40,
           child: Center(
-            child: SvgPicture.asset(
-              'assets/figma/product/heart.svg',
-              colorFilter: _wished
-                  ? const ColorFilter.mode(shoplyDanger, BlendMode.srcIn)
-                  : null,
+            child: Icon(
+              _wished ? Icons.favorite : Icons.favorite_border,
+              color: _wished ? _detailDanger : _detailInk,
+              size: 20,
             ),
           ),
         ),
@@ -228,14 +227,51 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   );
 
   Widget _hero() => SizedBox(
-    height: 200,
+    height: 260,
     width: double.infinity,
     child: _product.images.isEmpty
-        ? const ShoplyProductImage()
-        : PageView(
+        ? const ShoplyProductImage(fit: BoxFit.cover)
+        : Stack(
+            fit: StackFit.expand,
             children: [
-              for (final image in _product.images)
-                ShoplyProductImage(url: image, fit: BoxFit.contain),
+              PageView.builder(
+                itemCount: _product.images.length,
+                onPageChanged: (index) => setState(() => _imageIndex = index),
+                itemBuilder: (_, index) => Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(24),
+                    child: ShoplyProductImage(
+                      url: _product.images[index],
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+              ),
+              if (_product.images.length > 1)
+                Positioned(
+                  bottom: 24,
+                  left: 0,
+                  right: 0,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (var i = 0; i < _product.images.length; i++)
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          margin: const EdgeInsets.symmetric(horizontal: 3),
+                          width: _imageIndex == i ? 18 : 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: _imageIndex == i
+                                ? _detailPrimary
+                                : Colors.white.withValues(alpha: 0.75),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
             ],
           ),
   );

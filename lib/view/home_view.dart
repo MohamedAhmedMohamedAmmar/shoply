@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:shoply/App_dependencies.dart';
+import 'package:shoply/view/notifications_view.dart';
 
 import '../app_theme.dart';
 import '../model/models.dart';
 import '../repository/repositories.dart';
-import '../features_test/shop/shop_ui.dart' show NotificationsPage;
+// import '../features_test/shop/shop_ui.dart' show NotificationsPage;
 import 'addresses_view.dart';
 import 'cart_page.dart';
 import 'product_detail_page.dart';
@@ -28,13 +30,53 @@ class HomeView extends StatefulWidget {
 }
 
 class _HomeViewState extends State<HomeView> {
+  AppDependencies? _deps;
   int _tab = 0;
   int _wishlistToken = 0;
   int _cartToken = 0;
+  List<String> _recentSearches = const [];
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_deps == null) {
+      _deps = AppScope.of(context);
+      _loadRecentSearches();
+    }
+  }
+
+  Future<void> _loadRecentSearches() async {
+    final user = _deps?.auth.currentUser;
+    if (user == null) return;
+    try {
+      final list = await _deps!.localStore.recentSearches(user.uid);
+      if (mounted) setState(() => _recentSearches = list);
+    } catch (_) {
+      // Ignore storage errors so Search remains usable.
+    }
+  }
+
+  Future<void> _removeRecentSearch(String query) async {
+    final user = _deps?.auth.currentUser;
+    if (user == null) return;
+    try {
+      await _deps!.localStore.removeRecentSearch(user.uid, query);
+      await _loadRecentSearches();
+    } catch (_) {}
+  }
+
+  Future<void> _clearRecentSearches() async {
+    final user = _deps?.auth.currentUser;
+    if (user == null) return;
+    try {
+      await _deps!.localStore.clearRecentSearches(user.uid);
+      if (mounted) setState(() => _recentSearches = const []);
+    } catch (_) {}
+  }
 
   void _selectTab(int tab) => setState(() {
     _tab = tab;
-    // Re-read the remote wishlist whenever its tab becomes active.
+    // Re-read the device-local wishlist whenever its tab becomes active.
     if (tab == 2) _wishlistToken++;
     if (tab == 3) _cartToken++;
   });
@@ -50,12 +92,30 @@ class _HomeViewState extends State<HomeView> {
   Future<void> _openSearchResults(String query) async {
     final value = query.trim();
     if (value.isEmpty) return;
+    final user = _deps?.auth.currentUser;
+    if (user != null) {
+      try {
+        await _deps!.localStore.addRecentSearch(user.uid, value);
+        await _loadRecentSearches();
+      } catch (_) {}
+    }
+    if (!mounted) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (resultContext) => Theme(
           data: AppTheme.light(),
           child: Scaffold(
-            appBar: AppBar(title: Text('Results for "$value"')),
+            backgroundColor: shoplyCanvas,
+            appBar: AppBar(
+              backgroundColor: Colors.white,
+              foregroundColor: shoplyInk,
+              elevation: 0,
+              scrolledUnderElevation: 0,
+              title: Text(
+                'Results for "$value"',
+                style: const TextStyle(color: shoplyInk),
+              ),
+            ),
             body: StorefrontPage(
               initialSearch: value,
               onOpenCart: () {
@@ -70,19 +130,18 @@ class _HomeViewState extends State<HomeView> {
   }
 
   Future<void> _openAddresses() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) =>
-            Theme(data: AppTheme.light(), child: const AddressesView()),
-      ),
-    );
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const AddressesView()));
   }
 
   Future<void> _openNotifications() async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            Theme(data: AppTheme.light(), child: const NotificationsPage()),
+        builder: (_) => NotificationsView(
+          repository: AppScope.of(context).notifications,
+          onBack: () => Navigator.of(context).pop(),
+        ),
       ),
     );
   }
@@ -105,10 +164,12 @@ class _HomeViewState extends State<HomeView> {
               onOpenAddresses: _openAddresses,
               onOpenNotifications: _openNotifications,
             ),
-            SearchView(
-              authRepository: widget.authRepository,
+            SearchScreen(
               onBack: () => _selectTab(0),
               onSearch: _openSearchResults,
+              recentSearches: _recentSearches,
+              onRemoveRecent: _removeRecentSearch,
+              onClearRecent: _clearRecentSearches,
             ),
             WishlistView(
               onOpenProduct: _openProduct,

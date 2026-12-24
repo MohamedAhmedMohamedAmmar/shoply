@@ -9,6 +9,7 @@ import '../model/category.dart';
 import '../model/coupon.dart';
 import '../model/product.dart';
 import '../model/review.dart';
+import 'catalog_seed.dart';
 import 'product_cursor.dart';
 import 'product_filters.dart';
 import 'product_page.dart';
@@ -55,21 +56,14 @@ class ProductRepository {
       query = query.where('colors', arrayContains: filters.color);
     }
     final search = filters.search.trim().toLowerCase();
-    if (search.isNotEmpty) {
-      query = query
-          .where('nameLower', isGreaterThanOrEqualTo: search)
-          .where('nameLower', isLessThanOrEqualTo: '$search\uf8ff')
-          .orderBy('nameLower');
-    } else {
-      final (field, descending) = switch (filters.sort) {
-        ProductSort.newest => ('createdAt', true),
-        ProductSort.priceLow => ('price', false),
-        ProductSort.priceHigh => ('price', true),
-        ProductSort.topRated => ('ratingAvg', true),
-        ProductSort.mostReviewed => ('ratingCount', true),
-      };
-      query = query.orderBy(field, descending: descending);
-    }
+    final (field, descending) = switch (filters.sort) {
+      ProductSort.newest => ('createdAt', true),
+      ProductSort.priceLow => ('price', false),
+      ProductSort.priceHigh => ('price', true),
+      ProductSort.topRated => ('ratingAvg', true),
+      ProductSort.mostReviewed => ('ratingCount', true),
+    };
+    query = query.orderBy(field, descending: descending);
     final matches =
         <
           ({Product product, DocumentSnapshot<Map<String, dynamic>> snapshot})
@@ -89,7 +83,10 @@ class ProductRepository {
       for (final document in result.docs) {
         scanCursor = document;
         final product = Product.fromFirestore(document);
-        if ((filters.minPrice == null || product.price >= filters.minPrice!) &&
+        final matchesSearch =
+            search.isEmpty || product.name.toLowerCase().contains(search);
+        if (matchesSearch &&
+            (filters.minPrice == null || product.price >= filters.minPrice!) &&
             (filters.maxPrice == null || product.price <= filters.maxPrice!) &&
             (filters.minRating == null ||
                 product.ratingAvg >= filters.minRating!)) {
@@ -153,6 +150,9 @@ class ProductRepository {
   Future<void> disableProduct(String id) =>
       _products.doc(id).update({'isActive': false});
 
+  Future<({int categories, int products})> seedCatalog() =>
+      seedShoplyCatalog(_firestore);
+
   /// Converts local image bytes into a Base64 data URI for
   /// `products/{productId}.images`. Does not upload or write to Firebase.
   static String encodeProductImage({
@@ -173,26 +173,19 @@ class ProductRepository {
     return 'data:$contentType;base64,${base64Encode(bytes)}';
   }
 
-  /// Rejects malformed Base64 image data and products whose combined embedded
-  /// images exceed [maxProductImagesBytes]. HTTP(S) URLs are ignored.
+  /// Validates that every product image entry is a full HTTP(S) URL and rejects
+  /// Base64 data URIs or malformed URLs.
   static void validateProductImages(Iterable<String> images) {
-    var total = 0;
-    for (final image in images) {
-      if (!image.startsWith('data:')) continue;
-      final separator = image.indexOf(',');
-      if (separator < 0) {
-        throw ArgumentError('Image data URI is malformed.');
-      }
-      try {
-        base64Decode(image.substring(separator + 1));
-      } on FormatException {
-        throw ArgumentError('Image data URI contains invalid Base64.');
-      }
-      total += image.length;
-      if (total > maxProductImagesBytes) {
+    for (final raw in images) {
+      final image = raw.trim();
+      final uri = Uri.tryParse(image);
+      if (image.isEmpty ||
+          image.startsWith('data:') ||
+          uri == null ||
+          !uri.hasAuthority ||
+          (uri.scheme != 'http' && uri.scheme != 'https')) {
         throw ArgumentError(
-          'Embedded product images exceed '
-          '${maxProductImagesBytes ~/ 1024} KiB.',
+          'Product image must be a full http:// or https:// URL.',
         );
       }
     }

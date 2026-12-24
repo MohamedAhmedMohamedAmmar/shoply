@@ -87,8 +87,57 @@ class _AddAddressViewState extends State<AddAddressView> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  String? _required(String? value, String message) =>
-      (value == null || value.trim().isEmpty) ? message : null;
+  String? _validateName(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) return 'Enter the full name.';
+    if (trimmed.length < 2) return 'Name must be at least 2 characters.';
+    if (trimmed.length > 60) return 'Name must be at most 60 characters.';
+    return null;
+  }
+
+  String? _validatePhone(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) return 'Enter a phone number.';
+    if (!RegExp(r'^\+?[0-9\s\-()]+$').hasMatch(trimmed)) {
+      return 'Enter a valid phone number.';
+    }
+    final digits = trimmed.replaceAll(RegExp(r'\D'), '');
+    if (trimmed.length < 6 || digits.length < 6) {
+      return 'Phone number must be at least 6 digits.';
+    }
+    if (trimmed.length > 20 || digits.length > 15) {
+      return 'Phone number is too long.';
+    }
+    return null;
+  }
+
+  String? _validateStreet(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) return 'Enter the address.';
+    if (trimmed.length < 3) return 'Address must be at least 3 characters.';
+    if (trimmed.length > 120) return 'Address must be at most 120 characters.';
+    return null;
+  }
+
+  String? _validateCity(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) return 'Enter the city.';
+    if (trimmed.length < 2) return 'City must be at least 2 characters.';
+    if (trimmed.length > 60) return 'City must be at most 60 characters.';
+    return null;
+  }
+
+  String? _validatePostal(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) return null;
+    if (!RegExp(r'^[0-9]+$').hasMatch(trimmed)) {
+      return 'Postal code must contain digits only.';
+    }
+    if (trimmed.length < 3 || trimmed.length > 12) {
+      return 'Enter 3–12 digits.';
+    }
+    return null;
+  }
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
@@ -148,6 +197,7 @@ class _AddAddressViewState extends State<AddAddressView> {
     ),
     child: Form(
       key: _formKey,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
         children: [
@@ -177,33 +227,36 @@ class _AddAddressViewState extends State<AddAddressView> {
           const SizedBox(height: 16),
           TextFormField(
             controller: _name,
+            maxLength: 60,
             textInputAction: TextInputAction.next,
             decoration: shoplyInputDecoration(
               label: 'Full name',
               icon: Icons.person_outline,
-            ),
-            validator: (value) => _required(value, 'Enter the full name.'),
+            ).copyWith(counterText: ''),
+            validator: _validateName,
           ),
           const SizedBox(height: 12),
           TextFormField(
             controller: _phone,
+            maxLength: 20,
             keyboardType: TextInputType.phone,
             textInputAction: TextInputAction.next,
             decoration: shoplyInputDecoration(
               label: 'Phone number',
               icon: Icons.phone_outlined,
-            ),
-            validator: (value) => _required(value, 'Enter a phone number.'),
+            ).copyWith(counterText: ''),
+            validator: _validatePhone,
           ),
           const SizedBox(height: 12),
           TextFormField(
             controller: _street,
+            maxLength: 120,
             textInputAction: TextInputAction.next,
             decoration: shoplyInputDecoration(
               label: 'Address line',
               icon: Icons.location_on_outlined,
-            ),
-            validator: (value) => _required(value, 'Enter the address.'),
+            ).copyWith(counterText: ''),
+            validator: _validateStreet,
           ),
           const SizedBox(height: 12),
           Row(
@@ -212,23 +265,26 @@ class _AddAddressViewState extends State<AddAddressView> {
               Expanded(
                 child: TextFormField(
                   controller: _city,
+                  maxLength: 60,
                   textInputAction: TextInputAction.next,
                   decoration: shoplyInputDecoration(
                     label: 'City',
                     icon: Icons.location_city_outlined,
-                  ),
-                  validator: (value) => _required(value, 'Enter the city.'),
+                  ).copyWith(counterText: ''),
+                  validator: _validateCity,
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: TextFormField(
                   controller: _postal,
+                  maxLength: 12,
                   keyboardType: TextInputType.number,
                   decoration: shoplyInputDecoration(
                     label: 'Postal code',
                     icon: Icons.markunread_mailbox_outlined,
-                  ),
+                  ).copyWith(counterText: ''),
+                  validator: _validatePostal,
                 ),
               ),
             ],

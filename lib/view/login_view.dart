@@ -105,6 +105,7 @@ class _LoginViewState extends State<LoginView> {
               Center(
                 child: Form(
                   key: _formKey,
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -112,16 +113,22 @@ class _LoginViewState extends State<LoginView> {
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
                         textInputAction: TextInputAction.next,
-                        autofillHints: const [AutofillHints.username],
+                        autofillHints: const [AutofillHints.email],
                         decoration: _authInputDecoration(
                           hint: 'you@example.com',
                           icon: 'assets/figma/auth/mail.svg',
                         ),
                         style: const TextStyle(color: _authInk, fontSize: 15),
-                        validator: (value) =>
-                            value == null || value.trim().isEmpty
-                            ? 'Enter your email or username.'
-                            : null,
+                        validator: (value) {
+                          final email = value?.trim() ?? '';
+                          if (email.isEmpty) return 'Enter your email address.';
+                          if (!RegExp(
+                            r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+                          ).hasMatch(email)) {
+                            return 'Enter a valid email address.';
+                          }
+                          return null;
+                        },
                       ),
                       const SizedBox(height: 16),
                       TextFormField(

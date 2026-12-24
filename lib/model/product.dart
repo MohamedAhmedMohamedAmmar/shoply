@@ -48,6 +48,15 @@ class Product {
     final data = snapshot.data() ?? const <String, dynamic>{};
     final ratingCount = (data['ratingCount'] as num?)?.toInt() ?? 0;
     final ratingAvg = (data['ratingAvg'] as num?)?.toDouble() ?? 0;
+    final rawImages = List<String>.from(data['images'] as List? ?? const [])
+        .map((url) => url.trim())
+        .where((url) => url.isNotEmpty)
+        .toList();
+    final fallbackImage =
+        (data['image'] as String? ?? data['imageUrl'] as String? ?? '').trim();
+    final images = rawImages.isNotEmpty
+        ? rawImages
+        : (fallbackImage.isNotEmpty ? [fallbackImage] : const <String>[]);
     return Product(
       id: snapshot.id,
       name: data['name'] as String? ?? '',
@@ -59,7 +68,7 @@ class Product {
       oldPrice: (data['oldPrice'] as num?)?.toDouble(),
       discountPercent: (data['discountPercent'] as num?)?.toDouble() ?? 0,
       categoryId: data['categoryId'] as String? ?? '',
-      images: List<String>.from(data['images'] as List? ?? const []),
+      images: images,
       colors: List<String>.from(data['colors'] as List? ?? const []),
       stock: (data['stock'] as num?)?.toInt() ?? 0,
       ratingSum:

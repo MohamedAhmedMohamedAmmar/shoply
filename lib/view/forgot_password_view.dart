@@ -121,9 +121,16 @@ class _ForgotPasswordViewState extends State<ForgotPasswordView> {
                     icon: 'assets/figma/auth/mail.svg',
                   ),
                   style: const TextStyle(color: _authInk, fontSize: 15),
-                  validator: (value) => value == null || value.trim().isEmpty
-                      ? 'Enter your email address.'
-                      : null,
+                  validator: (value) {
+                    final email = value?.trim() ?? '';
+                    if (email.isEmpty) return 'Enter your email address.';
+                    if (!RegExp(
+                      r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+                    ).hasMatch(email)) {
+                      return 'Enter a valid email address.';
+                    }
+                    return null;
+                  },
                   onFieldSubmitted: (_) => _sendResetLink(),
                 ),
                 if (_sent) ...[

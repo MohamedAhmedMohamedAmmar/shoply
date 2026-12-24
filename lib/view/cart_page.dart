@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:shoply/view/checkout_view.dart';
+import 'package:shoply/view/order_success_view.dart';
 
 import '../App_dependencies.dart';
+import '../app_theme.dart';
 import '../model/models.dart';
+import 'my_orders_view.dart';
 import 'shoply_components.dart';
 import 'shoply_screen.dart';
 
@@ -378,7 +382,10 @@ class _CartPageState extends State<CartPage> {
                 hintStyle: TextStyle(color: _cartMuted, fontSize: 15),
                 border: InputBorder.none,
                 isDense: true,
-                contentPadding: EdgeInsets.zero,
+                contentPadding: EdgeInsets.symmetric(
+                  vertical: 5,
+                  horizontal: 8,
+                ),
               ),
             ),
           ),
@@ -485,7 +492,82 @@ class _CartPageState extends State<CartPage> {
           child: FilledButton(
             onPressed: _total > _config.maxCodTotal
                 ? null
-                : () => _snack('Checkout screen is not built yet.'),
+                : () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (checkoutContext) => CheckoutView(
+                        subtotal: _subtotal,
+                        initialCoupon: _coupon,
+                        shipping: _shipping,
+                        onPlaceOrder:
+                            ({
+                              required address,
+                              required paymentMethod,
+                              couponCode,
+                            }) async {
+                              final user = _deps!.auth.currentUser;
+                              if (user == null) {
+                                throw StateError(
+                                  'Sign in before placing an order.',
+                                );
+                              }
+                              final orderId = await _deps!.orders.createOrder(
+                                items: _items,
+                                address: address,
+                                couponCode: couponCode,
+                              );
+                              await _deps!.localStore.saveCart(
+                                user.uid,
+                                const <CartItem>[],
+                              );
+                              if (mounted) {
+                                setState(() {
+                                  _items = [];
+                                  _coupon = null;
+                                  _couponController.clear();
+                                });
+                              }
+                              String displayNumber = orderId;
+                              try {
+                                final createdOrder = await _deps!.orders
+                                    .orderById(orderId);
+                                if (createdOrder != null) {
+                                  displayNumber = createdOrder.number;
+                                }
+                              } catch (_) {
+                                // Order is already saved; fall back to orderId.
+                              }
+                              if (!checkoutContext.mounted) return;
+                              await Navigator.of(
+                                checkoutContext,
+                              ).pushReplacement(
+                                MaterialPageRoute<void>(
+                                  builder: (successContext) => Theme(
+                                    data: AppTheme.light(),
+                                    child: OrderSuccessView(
+                                      orderNumber: displayNumber,
+                                      onContinueShopping: () {
+                                        Navigator.of(successContext).pop();
+                                        widget.onContinueShopping();
+                                      },
+                                      onViewOrders: () =>
+                                          Navigator.of(
+                                            successContext,
+                                          ).pushReplacement(
+                                            MaterialPageRoute<void>(
+                                              builder: (_) => Theme(
+                                                data: AppTheme.light(),
+                                                child: const MyOrdersView(),
+                                              ),
+                                            ),
+                                          ),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                      ),
+                    ),
+                  ),
             style: FilledButton.styleFrom(
               backgroundColor: _cartPrimary,
               foregroundColor: Colors.white,

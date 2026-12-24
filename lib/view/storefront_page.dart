@@ -21,6 +21,7 @@ class StorefrontPage extends StatefulWidget {
     this.onOpenAddresses,
     this.onOpenNotifications,
     this.initialSearch = '',
+    this.reloadToken = 0,
   });
 
   final VoidCallback onOpenCart;
@@ -28,6 +29,7 @@ class StorefrontPage extends StatefulWidget {
   final Future<void> Function()? onOpenAddresses;
   final Future<void> Function()? onOpenNotifications;
   final String initialSearch;
+  final int reloadToken;
 
   @override
   State<StorefrontPage> createState() => _StorefrontPageState();
@@ -49,6 +51,7 @@ class _StorefrontPageState extends State<StorefrontPage> {
   bool _hasMore = false;
   bool _loading = false;
   bool _refreshing = false;
+  bool _hasUnreadNotifications = false;
   String? _error;
   String? _categoryError;
   String? _wishlistError;
@@ -59,6 +62,15 @@ class _StorefrontPageState extends State<StorefrontPage> {
   bool get _isHome => widget.initialSearch.trim().isEmpty;
 
   @override
+  void didUpdateWidget(StorefrontPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.reloadToken != widget.reloadToken) {
+      _loadCategories();
+      _load(reset: true, preserveProducts: true);
+    }
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_deps == null) {
@@ -66,6 +78,7 @@ class _StorefrontPageState extends State<StorefrontPage> {
       _addresses = _loadAddresses();
       _loadCategories();
       _loadWishlist();
+      _loadUnreadNotifications();
       _load(reset: true);
     }
   }
@@ -87,6 +100,20 @@ class _StorefrontPageState extends State<StorefrontPage> {
       if (mounted) setState(() => _wishlistIds = ids.toSet());
     } catch (error) {
       if (mounted) setState(() => _wishlistError = errorText(error));
+    }
+  }
+
+  Future<void> _loadUnreadNotifications() async {
+    final user = _deps?.auth.currentUser;
+    if (user == null) {
+      if (mounted) setState(() => _hasUnreadNotifications = false);
+      return;
+    }
+    try {
+      final unread = await _deps!.notifications.list(unreadOnly: true);
+      if (mounted) setState(() => _hasUnreadNotifications = unread.isNotEmpty);
+    } catch (_) {
+      if (mounted) setState(() => _hasUnreadNotifications = false);
     }
   }
 
@@ -156,6 +183,7 @@ class _StorefrontPageState extends State<StorefrontPage> {
         _load(reset: true, preserveProducts: true),
         _loadCategories(),
         _loadWishlist(),
+        _loadUnreadNotifications(),
         _reloadAddresses(),
       ]);
     } finally {
@@ -247,6 +275,7 @@ class _StorefrontPageState extends State<StorefrontPage> {
 
   Future<void> _openNotifications() async {
     await widget.onOpenNotifications?.call();
+    if (mounted) await _loadUnreadNotifications();
   }
 
   void _showMessage(String message) {
@@ -325,7 +354,25 @@ class _StorefrontPageState extends State<StorefrontPage> {
         constraints: const BoxConstraints.tightFor(width: 44, height: 44),
         icon: SizedBox.square(
           dimension: 44,
-          child: SvgPicture.asset('assets/figma/notifications.svg'),
+          child: Stack(
+            children: [
+              SvgPicture.asset('assets/figma/notifications.svg'),
+              if (_hasUnreadNotifications)
+                Positioned(
+                  right: 9.75,
+                  top: 10.75,
+                  child: Container(
+                    width: 9,
+                    height: 9,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEF4444),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 1.5),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     ],

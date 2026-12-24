@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../App_dependencies.dart';
 import '../features_test/admin/admin_dashboard.dart';
-import '../features_test/shop/shop_ui.dart';
 import '../model/shop_order.dart';
 import 'addresses_view.dart';
 import 'edit_profile_view.dart';
 import 'my_orders_view.dart';
+import 'notifications_view.dart';
 import 'shoply_components.dart';
 import 'shoply_screen.dart';
 
@@ -175,7 +175,8 @@ class _ProfileViewState extends State<ProfileView> {
                 label: 'Notifications',
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => const NotificationsPage(),
+                    builder: (_) =>
+                        NotificationsView(repository: deps.notifications),
                   ),
                 ),
               ),

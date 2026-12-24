@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -127,37 +125,69 @@ String authErrorMessage(Object error) {
   };
 }
 
-/// Renders a product image stored either as a Base64 data URI or an HTTP(S)
-/// URL, falling back to a neutral placeholder icon when missing or broken.
+/// Renders a product image from a full HTTP(S) URL, falling back to a
+/// neutral placeholder icon when missing or broken.
 class ShoplyProductImage extends StatelessWidget {
   const ShoplyProductImage({super.key, this.url, this.fit = BoxFit.cover});
 
   final String? url;
   final BoxFit fit;
 
+  bool _isSvgUrl(Uri uri) {
+    final path = uri.path.toLowerCase();
+    if (path.endsWith('.svg')) return true;
+    // placehold.co serves image/svg+xml by default unless a raster extension is used.
+    if (uri.host.toLowerCase() == 'placehold.co' &&
+        !RegExp(r'\.(png|jpe?g|webp|gif)$').hasMatch(path)) {
+      return true;
+    }
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final source = url;
+    final source = url?.trim();
     if (source == null || source.isEmpty) {
       return _placeholder(context, Icons.image_outlined);
     }
-    if (source.startsWith('data:image/')) {
-      final comma = source.indexOf(',');
-      if (comma < 0) return _placeholder(context, Icons.broken_image_outlined);
-      try {
-        return Image.memory(
-          base64Decode(source.substring(comma + 1)),
-          fit: fit,
-          errorBuilder: (_, _, _) =>
-              _placeholder(context, Icons.broken_image_outlined),
-        );
-      } on FormatException {
-        return _placeholder(context, Icons.broken_image_outlined);
-      }
+    final uri = Uri.tryParse(source);
+    if (uri == null ||
+        !uri.hasAuthority ||
+        (uri.scheme != 'http' && uri.scheme != 'https')) {
+      return _placeholder(context, Icons.broken_image_outlined);
+    }
+    if (_isSvgUrl(uri)) {
+      return SvgPicture.network(
+        source,
+        fit: fit,
+        placeholderBuilder: (_) => ColoredBox(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          child: const Center(
+            child: SizedBox.square(
+              dimension: 22,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          ),
+        ),
+        errorBuilder: (_, _, _) =>
+            _placeholder(context, Icons.broken_image_outlined),
+      );
     }
     return Image.network(
       source,
       fit: fit,
+      loadingBuilder: (context, child, progress) {
+        if (progress == null) return child;
+        return ColoredBox(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          child: const Center(
+            child: SizedBox.square(
+              dimension: 22,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          ),
+        );
+      },
       errorBuilder: (_, _, _) =>
           _placeholder(context, Icons.broken_image_outlined),
     );

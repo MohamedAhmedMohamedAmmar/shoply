@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bag" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8B5CF6"></stop>
+      <stop offset="50%" stop-color="#7045E8"></stop>
+      <stop offset="100%" stop-color="#4338CA"></stop>
+    </linearGradient>
+    <linearGradient id="handle" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8B5CF6"></stop>
+      <stop offset="100%" stop-color="#4F46E5"></stop>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded background -->
+  <rect width="512" height="512" rx="112" fill="#FFFFFF"></rect>
+
+  <!-- Shopping bag handle -->
+  <path d="M184 190 V155
+           C184 115 215 86 256 86
+           C297 86 328 115 328 155 V190" fill="none" stroke="url(#handle)" stroke-width="26" stroke-linecap="round"></path>
+
+  <!-- Shopping bag body -->
+  <path d="M145 174
+           H367
+           Q383 174 386 192
+           L408 388
+           Q412 421 378 421
+           H134
+           Q100 421 104 388
+           L126 192
+           Q129 174 145 174 Z" fill="url(#bag)"></path>
+
+  <!-- Smile -->
+  <path d="M184 293
+           C195 332 222 352 256 352
+           C290 352 317 332 328 293" fill="none" stroke="#FFFFFF" stroke-width="23" stroke-linecap="round"></path>
+</svg>

@@ -41,7 +41,7 @@ class AuthRepository {
     await credential.user?.updateDisplayName(displayName.trim());
     await credential.user?.reload();
     await credential.user?.getIdToken(true);
-    credential.user?.sendEmailVerification();
+    // credential.user?.sendEmailVerification();
     return credential;
   }
 
